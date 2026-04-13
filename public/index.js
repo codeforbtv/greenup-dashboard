@@ -1,37 +1,61 @@
- 
-    //these are the variables that point to useful numbers
     let totalBagsDropped;
     let totalTeams;
-    let totalProfiles;
     let currentCounty;
     let currentTown;
     let level = 'state';
     
-    // Initialize Firebase
-    var config = {
-      apiKey: "AIzaSyAjwSCpOvLPgYcFr26V3gmfwJlGb-VtWAs",
-      authDomain: "greenupvermont-de02b.firebaseapp.com",
-      databaseURL: "https://greenupvermont-de02b.firebaseio.com",
-      projectId: "greenupvermont-de02b",
-      storageBucket: "greenupvermont-de02b.appspot.com",
-      messagingSenderId: "439621369113"
-    };
-    const email = "WillyNillyLoman@gmail.com"
-    const password = "burlingtonCA"
+    // Firebase is auto-initialized by /__/firebase/init.js (Firebase Hosting
+    // serves it with the active project's config). See README.md.
+    const KNOWN_PROJECTS = new Set([
+      'greenupvermont-dev',
+      'greenupvermont-de02b', // prod
+    ]);
 
-    firebase.initializeApp(config);
-    var database = firebase.database();
+    const email = "dashboard-app@fakeuser.com"
+    const password = "?secretp4$$w0rd"
 
-    firebase.auth().signInWithEmailAndPassword(email, password)
-    .then(() =>{
-        vermont.getFirebaseData()
-    })
-    .catch(function (error) {
-      // ToDo: handle Errors here.
-      var errorCode = error.code;
-      var errorMessage = error.message;
-      throw ("There has been a problem <br>" + errorCode +"<br>" + errorMessage)
-    });
+    function showUnknownEnvironmentError(projectId) {
+      // loading.js's animation chain has no stop condition; null its functions.
+      ['loadingAnimation0', 'loadingAnimation1', 'loadingAnimation2', 'loadingAnimation3']
+        .forEach(function (fn) { if (window[fn]) window[fn] = function () {}; });
+
+      console.error(
+        '[GreenUpDashboard] Unknown Firebase project — refusing to load data.\n' +
+        'projectId: ' + projectId + '\n' +
+        'Expected one of: ' + Array.from(KNOWN_PROJECTS).join(', ')
+      );
+
+      var refValue = projectId || '(no firebase app initialized)';
+      document.getElementById('unknownEnvRef').textContent = refValue;
+      document.getElementById('unknownEnvEmail').href =
+        'mailto:nick.floersch@codeforbtv.org?subject=' +
+        encodeURIComponent('Green Up Vermont Dashboard \u2014 unknown environment (' + refValue + ')');
+
+      document.getElementById('loadingScreen').style.display = 'none';
+      document.getElementById('unknownEnvScreen').hidden = false;
+    }
+
+    let projectId = null;
+    try {
+      projectId = firebase.app().options.projectId;
+    } catch (e) {
+      // /__/firebase/init.js never ran — fall through to the unknown-env handler.
+    }
+
+    if (!projectId || !KNOWN_PROJECTS.has(projectId)) {
+      showUnknownEnvironmentError(projectId);
+    } else {
+      firebase.auth().signInWithEmailAndPassword(email, password)
+      .then(() =>{
+          vermont.getFirebaseData()
+      })
+      .catch(function (error) {
+        // ToDo: handle Errors here.
+        var errorCode = error.code;
+        var errorMessage = error.message;
+        throw ("There has been a problem <br>" + errorCode +"<br>" + errorMessage)
+      });
+    }
 
     function handlePrint(){
       let chartDiv = document.getElementsByClassName('hiddenChart')[0]
